@@ -17,4 +17,6 @@ wheels/
 .vscode
 
 # private documents
-docs/.privatedata/
+docs/.private/
+data/
+
