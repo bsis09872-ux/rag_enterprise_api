@@ -32,7 +32,7 @@ def preview_chunking(file_path : str, small_size : int, large_size : int, overla
 
     large_chunks = RecursiveCharacterTextSplitter(
         chunk_size=large_size, chunk_overlap=overlap, separators=seps
-    ).split_dcouments(raw_docs)
+    ).split_documents(raw_docs)
 
     return {
         "small_strategy": {"chunk_size": small_size, "count": len(small_chunks), "sample": small_chunks[0].page_content if small_chunks else ""},
