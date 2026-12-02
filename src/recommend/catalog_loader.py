@@ -50,3 +50,45 @@ def _item_to_document(item:dict) -> Document:
         price=int(item["price"]),
     )
     return Document(page_content=page_content, metadata=meta.model_dump())
+
+def sync_korean_products(
+    file_path : str = "data/korean_products.json",
+    batch_size : int = 100,
+) -> dict:
+    """1,000건의 상품 JSON을 읽어 배치 단위로 PGVector에 증분 적재합니다."""
+    path = Path(file_path)
+    if not path.exists():
+        raise NotFoundException(f"상품 데이터셋 파일을 찾을 수 없습니다: {file_path}")
+
+    raw_items : list[dict] = json.loads(path.read_text(encoding="utf-8"))
+    existing_ids = _fetch_existing_product_ids()
+
+    new_docs = [
+        _item_to_document(item)
+        for item in raw_items
+        if item["product_id"] not in existing_ids
+    ]
+    skipped_count = len(raw_items) - len(new_docs)
+
+    if new_docs:
+        store = get_vector_store(settings.RECOMMEND_COLLECTION)
+        for start in range(0, len(new_docs), batch_size):
+            batch = new_docs[start : start + batch_size]
+            batch_ids = [d.metadata["product_id"] for d in batch]
+            store.add_documents(batch, ids=batch_ids)
+            logger.info(
+                "상품 카탈로그 배치 적재 진행: %d / %d건 완료",
+                start + len(batch),
+                len(new_docs),
+            )
+
+    return {
+        "file_path" : file_path,
+        "total_in_json" : len(raw_items),
+        "newly_inserted_count" : len(new_docs),
+        "skipped_existing_count" : skipped_count,
+    }
+
+# 배치 분할(batch_size) 적재 이유:
+# 1. 토큰 한도 보호: 1,000건을 add_documents() 한 번에 보내면 임베딩 API 요청당 토큰 제한/타임아웃에 걸릴 수 있다.
+# 2. 이어서 적재(Resume): 중간에 실패해도 이미 적재된 배치는 _fetch_existing_product_ids()로 걸러져 안전하게 재시도할 수 있다.

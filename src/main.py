@@ -8,6 +8,7 @@ from shared.core.logger import get_logger
 from shared.core.vector_store import get_vector_store
 
 from chatbot.router import router as chatbot_router
+from recommend.router import router as recommend_router
 
 logger = get_logger("app.main")
 
@@ -45,3 +46,4 @@ app = FastAPI(
 register_exception_handlers(app)
 # 라우터 등록
 app.include_router(chatbot_router)
+app.include_router(recommend_router)

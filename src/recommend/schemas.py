@@ -37,11 +37,19 @@ class HybridSearchRequest(BaseModel):
     rrf_k : int =Field(default=60, ge=1, le=100, description="RRF 완충 상수 k")
     top_k : int = Field(default=5, ge=1, le=10)
 
+class PersonalizedRecommendRequest(BaseModel):
+    user_request : str = Field(
+        default="외부 미팅과 출장이 잦은데 백팩에 넣고 다니면서 도커 컨테이너 여러 개랑 로컬 LLM 돌릴 노트북 추천해줘",
+        description="고객의 현재 자연어 요청"
+    )
+    activity_log : UserActivityLog = Field(default_factory=UserActivityLog)
+    top_k : int = Field(default=3, ge=1, le=5)
+
 class RewrittenQueryOutput(BaseModel):
     """LLM 모델 이원화 Query 변환 스키마"""
     keyword_query : str = Field(description="BM25 검색에 최적화된 모델 코드/브랜드/스펙 중심 공백 구분 키워드")
     semantic_query : str = Field(description="PGVector 검색에 최적화된 사용 목적/리뷰 감성 중심 서술형 질의")
-    intent_query : str = Field(description="활동 로그와 현재 요청을 통합한 핵심 구매 의도 한 줄 요약")
+    intent_summary : str = Field(description="활동 로그와 현재 요청을 통합한 핵심 구매 의도 한 줄 요약")
 
 class RerankedItem(BaseModel):
     doc_index: int = Field(description="후보 상품 번호 (1부터 시작)")
