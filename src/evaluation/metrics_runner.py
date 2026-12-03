@@ -1,3 +1,4 @@
+import math
 import sys
 import types
 
@@ -20,6 +21,12 @@ from ragas.metrics import (
 
 from shared.core.vector_store import get_embeddings, get_llm
 
+def _safe_score(value) -> float:
+    # 후처리: 평가 실패로 NaN/None이 오면 0.0으로 바꿔 실패 케이스로 분류되게 한다
+    if value is None or math.isnan(float(value)):
+        return 0.0
+    return round(float(value), 4)
+
 def run_ragas_metrics(collected_samples : list[dict]) -> list[dict]:
     """RAGAS 4대 핵심 지표를 측정하여 샘플별 점수를 반환합니다."""
     ragas_dataset = Dataset.from_dict({
@@ -29,7 +36,8 @@ def run_ragas_metrics(collected_samples : list[dict]) -> list[dict]:
         "ground_truth" : [s["ground_truth"] for s in collected_samples],
     })
 
-    evaluator_llm = LangchainLLMWrapper(get_llm())
+    # 추론 모델은 temperature 기본값(1)만 허용해서 ragas가 넘기는 값을 무시하게 한다
+    evaluator_llm = LangchainLLMWrapper(get_llm(), bypass_temperature=True)
     evaluator_embeddings = LangchainEmbeddingsWrapper(get_embeddings())
 
     metrics = [
@@ -54,10 +62,10 @@ def run_ragas_metrics(collected_samples : list[dict]) -> list[dict]:
         row = scores_df.iloc[idx]
         enriched_results.append({
             **sample,
-            "context_precision" : round(float(row.get("context_precision", 0.0) or 0.0), 4),
-            "context_recall" : round(float(row.get("context_recall", 0.0) or 0.0), 4),
-            "faithfulness" : round(float(row.get("faithfulness", 0.0) or 0.0), 4),
-            "answer_relevancy" : round(float(row.get("answer_relevancy", 0.0) or 0.0), 4),
+            "context_precision" : _safe_score(row.get("context_precision")),
+            "context_recall" : _safe_score(row.get("context_recall")),
+            "faithfulness" : _safe_score(row.get("faithfulness")),
+            "answer_relevancy" : _safe_score(row.get("answer_relevancy")),
         })
 
     return enriched_results

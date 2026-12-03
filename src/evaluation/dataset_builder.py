@@ -98,7 +98,10 @@ def collect_pipeline_outputs(pipeline_mode : str, top_k : int = 3) -> list[dict]
                 hybrid_candidates=candidates,
                 top_k=top_k,
             )
-            contexts = [c["document"].page_content for c in candidates[:top_k]]
+            # 후처리: 답변을 만든 리랭크 순서대로 contexts를 맞춘다
+            docs_by_id = {c["document"].metadata["product_id"] : c["document"] for c in candidates}
+            contexts = [docs_by_id[r["product_id"]].page_content for r in reranked if r["product_id"] in docs_by_id]
+            contexts = contexts or [c["document"].page_content for c in candidates[:top_k]]
             answer = "\n".join(
                 f"- {r['title']} (모델코드: {r['model_code']}, 가격: {r['price']:,}원): {r['compressed_spec']} / 추천사유: {r['recommend_reason']}"
                 for r in reranked
