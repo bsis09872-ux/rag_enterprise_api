@@ -30,7 +30,7 @@ class UserActivityLog(BaseModel):
     max_budget : int | None = Field(default=1800000, description="고객 선호 최대 예산 (원)")
 
 class HybridSearchRequest(BaseModel):
-    query : str | None = Field(default = "16ZD90SP-KR0193 코어 울트라7 64GB 노트북", description="검색 질의")
+    query : str = Field(default="16ZD90SP-KR0193 코어 울트라7 64GB 노트북", description="검색 질의")
     category : str | None = Field(default="노트북", description="카테고리 필터 (선택)")
     bm25_weight : float = Field(default=0.6, ge=0.0, le=1.0, description="BM25가중치")
     vector_weight : float = Field(default=0.4, ge=0.0, le=1.0, description="Vector 가중치")
